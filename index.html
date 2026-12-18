@@ -16,6 +16,7 @@ h1,h2,p,ul{margin:0}
 button,input{font:inherit;color:inherit;border-radius:0}
 main{min-height:100%;display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#mus{position:absolute;right:12px;top:calc(clamp(250px,46vh,480px) - 58px);z-index:5;min-height:44px;padding:6px 14px;border:3px solid #14202e;background:#ffcb45;color:#14202e;font:inherit;font-size:20px;box-shadow:3px 3px 0 #14202e;cursor:pointer;border-radius:0}#mus[aria-pressed=false]{background:#fbe9c6}
 </style>
 </head>
 <body>
@@ -187,6 +188,32 @@ function end(idea){
   $(".re").onclick=()=>{fin=false;got=0;bits=[];ask(0)};
 }
 $("#go").onclick=()=>ask(0);
+}
+</script>
+<script>
+{
+const KIND="chip", BEAT=.23;
+const b=document.createElement("button");b.id="mus";b.type="button";b.setAttribute("aria-pressed","false");b.textContent="Musica: spenta";document.body.append(b);
+const F={G2:98,C3:130.81,D3:146.83,F3:174.61,G3:196,C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392};
+const A="E4 1 E4 1 E4 2 E4 1 E4 1 E4 2 E4 1 G4 1 C4 1.5 D4 .5 E4 4 ";
+const S=A+"F4 1 F4 1 F4 1.5 F4 .5 F4 1 E4 1 E4 1 E4 .5 E4 .5 E4 1 D4 1 D4 1 E4 1 D4 2 G4 2 "+A+"F4 1 F4 1 F4 1.5 F4 .5 F4 1 E4 1 E4 1 E4 .5 E4 .5 G4 1 G4 1 F4 1 D4 1 C4 4";
+const ev=[];let t=0;const p=S.trim().split(" ");for(let i=0;i<p.length;i+=2){const d=+p[i+1];ev.push([t,F[p[i]],d,0]);t+=d}
+"C3 C3 C3 C3 F3 C3 D3 G2 C3 C3 C3 C3 F3 C3 G2 C3".split(" ").forEach((n,k)=>{ev.push([k*4,F[n],2,1]);ev.push([k*4+2,F[n]*1.5,2,1])});
+ev.sort((x,y)=>x[0]-y[0]);const LEN=64;
+let ac,out,on=false,start=0,idx=0,loop=0,tm,off=false;
+function note(f,at,d,bass){
+  const v=(o,type,fr,peak,len)=>{const g=ac.createGain();o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(peak,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(g).connect(out);o.start(at);o.stop(at+len+.05)};
+  const dur=d*BEAT;
+  if(KIND==="bell"){if(bass)v(ac.createOscillator(),"triangle",f,.16,dur*.95);else{v(ac.createOscillator(),"sine",f*2,.3,Math.max(1.1,dur));v(ac.createOscillator(),"sine",f*6,.05,.35)}}
+  else{if(bass)v(ac.createOscillator(),"triangle",f,.28,dur*.85);else v(ac.createOscillator(),"square",f*2,.09,Math.max(.12,dur*.8))}
+}
+function tick(){const ahead=ac.currentTime+.35;
+  while(true){const e=ev[idx],at=start+(loop*LEN+e[0])*BEAT;if(at>ahead)break;if(at>ac.currentTime-.05)note(e[1],at,e[2],e[3]);if(++idx>=ev.length){idx=0;loop++}}}
+function play(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=.5;out.connect(ac.destination);start=ac.currentTime+.15}
+  ac.resume();tm=tm||setInterval(tick,90);on=true;b.setAttribute("aria-pressed","true");b.textContent="Musica: accesa"}catch(e){b.textContent="Musica non disponibile";b.disabled=true}}
+function stop(){on=false;if(ac)ac.suspend();b.setAttribute("aria-pressed","false");b.textContent="Musica: spenta"}
+b.onclick=()=>{if(on){stop();off=true}else{off=false;play()}};
+const go=document.getElementById("go");go&&go.addEventListener("click",()=>{if(!off&&!on)play()});
 }
 </script>
 </body>
